@@ -1,20 +1,19 @@
 <?php
 /**
  * Live status panel for generated files. Polls /angeo_llms/status/index every
- * minute with jQuery.getJSON.
+ * minute.
  *
- * 5.0.0: the script is emitted through SecureHtmlRenderer (CSP nonce) and all
- * translated strings are escaped.
+ * 5.2.1: the script lives in view/adminhtml/web/js/status-panel.js and starts
+ * via data-mage-init. No inline script, so nothing for the template minifier
+ * to break and no CSP nonce needed.
  *
  * @var \Angeo\LlmsTxt\Block\Adminhtml\System\Config\StatusPanel $block
  * @var \Magento\Framework\Escaper $escaper
- * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
  */
 declare(strict_types=1);
-
-$panelId = 'angeo-llms-status-' . bin2hex(random_bytes(6));
 ?>
-<div id="<?= $escaper->escapeHtmlAttr($panelId) ?>" class="angeo-llms-status-panel">
+<div class="angeo-llms-status-panel"
+     data-mage-init="<?= $escaper->escapeHtmlAttr($block->getMageInitJson()) ?>">
     <table class="admin__table-primary" style="width:100%; border-collapse: collapse;">
         <thead>
             <tr>
@@ -40,69 +39,3 @@ $panelId = 'angeo-llms-status-' . bin2hex(random_bytes(6));
         <a href="mailto:<?= $escaper->escapeHtmlAttr($block->getSupportEmail()) ?>"><?= $escaper->escapeHtml($block->getSupportEmail()) ?></a>
     </p>
 </div>
-<?php
-$jsonFlags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
-$config = json_encode([
-    'panelId'  => $panelId,
-    'url'      => $block->getStatusUrl(),
-    'empty'    => (string) __('No generations recorded yet.'),
-    'loadFail' => (string) __('Could not load status.'),
-], $jsonFlags);
-$script = "(function (cfg) {\n" . <<<'JS'
-require(['jquery'], function ($) {
-    'use strict';
-    var $tbody = $(document.getElementById(cfg.panelId)).find('[data-role="rows"]');
-
-    function escape(s) { return $('<div/>').text(s == null ? '' : s).html(); }
-
-    function formatBytes(b) {
-        b = parseInt(b, 10) || 0;
-        if (b >= 1048576) return (b / 1048576).toFixed(1) + ' MB';
-        if (b >= 1024)    return (b / 1024).toFixed(1) + ' KB';
-        return b + ' B';
-    }
-
-    function message(text, color) {
-        $tbody.html('<tr><td colspan="7" style="padding:12px; text-align:center; color:' + color + ';">'
-            + escape(text) + '</td></tr>');
-    }
-
-    function render(items) {
-        if (!items || !items.length) {
-            message(cfg.empty, '#666');
-            return;
-        }
-        var rows = items.map(function (it) {
-            var color = it.status === 'success' ? '#1e8400' : (it.status === 'failed' ? '#c00' : '#666');
-            var duration = parseFloat(it.duration_seconds) || 0;
-            return '<tr>'
-                + '<td style="padding:6px;">' + escape(it.store_code) + '</td>'
-                + '<td style="padding:6px;">' + escape(it.format) + '</td>'
-                + '<td style="padding:6px; color:' + color + ';"><strong>' + escape(it.status) + '</strong></td>'
-                + '<td style="padding:6px;">' + escape(it.last_success_iso || '—') + '</td>'
-                + '<td style="padding:6px; text-align:right;">' + formatBytes(it.byte_size) + '</td>'
-                + '<td style="padding:6px; text-align:right;">' + escape(it.item_count) + '</td>'
-                + '<td style="padding:6px; text-align:right;">' + duration.toFixed(2) + 's</td>'
-                + '</tr>'
-                + (it.error_message
-                    ? '<tr><td colspan="7" style="padding:0 6px 8px; color:#c00; font-size:11px;">'
-                        + escape(it.error_message) + '</td></tr>'
-                    : '');
-        }).join('');
-        $tbody.html(rows);
-    }
-
-    function load() {
-        $.getJSON(cfg.url).done(function (data) {
-            render(data.items || []);
-        }).fail(function () {
-            message(cfg.loadFail, '#c00');
-        });
-    }
-
-    load();
-    setInterval(load, 60000);
-});
-JS . "\n})(" . $config . ');';
-?>
-<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false) ?>

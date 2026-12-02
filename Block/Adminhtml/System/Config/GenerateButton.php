@@ -17,7 +17,8 @@ use Magento\Framework\Data\Form\Element\AbstractElement;
  * Both buttons submit POST requests with the form_key so Magento's standard CSRF
  * checks apply. The form key is provided by the parent {@see \Magento\Backend\Block\Template}
  * — no extra injection needed; we just expose it via getFormKey() which is already
- * defined on the parent and used here via the .phtml template.
+ * defined on the parent and passed to view/adminhtml/web/js/post-buttons.js
+ * through data-mage-init.
  *
  * @since 3.0.0
  */
@@ -39,5 +40,19 @@ class GenerateButton extends Field
     public function getScheduleUrl(): string
     {
         return $this->getUrl('angeo_llms/generate/schedule');
+    }
+
+    /**
+     * Value for data-mage-init: the post-buttons JS component and its config.
+     *
+     * @since 5.2.1
+     */
+    public function getMageInitJson(): string
+    {
+        return json_encode([
+            'Angeo_LlmsTxt/js/post-buttons' => [
+                'formKey' => $this->getFormKey(),
+            ],
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
 }

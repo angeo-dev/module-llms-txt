@@ -16,7 +16,8 @@ use Magento\Framework\Data\Form\Element\AbstractElement;
  * Renders a live-updating status panel in the system config form that shows
  * per-store / per-format generation status (last success, file size, errors).
  *
- * The panel polls /angeo_llms/status/index once per minute (jQuery.getJSON).
+ * The panel polls /angeo_llms/status/index once per minute. The script is
+ * view/adminhtml/web/js/status-panel.js, started via data-mage-init.
  *
  * @since 3.0.0
  */
@@ -40,6 +41,22 @@ class StatusPanel extends Field
     public function getStatusUrl(): string
     {
         return $this->getUrl('angeo_llms/status/index');
+    }
+
+    /**
+     * Value for data-mage-init: the status-panel JS component and its config.
+     *
+     * @since 5.2.1
+     */
+    public function getMageInitJson(): string
+    {
+        return json_encode([
+            'Angeo_LlmsTxt/js/status-panel' => [
+                'url'      => $this->getStatusUrl(),
+                'empty'    => (string) __('No generations recorded yet.'),
+                'loadFail' => (string) __('Could not load status.'),
+            ],
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
     }
 
     /**

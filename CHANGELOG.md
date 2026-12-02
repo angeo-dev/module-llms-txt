@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [5.2.1] — 2026-12-02
+
+### Fixed
+
+- **Admin status panel broke with HTML minification on.** With
+  *Minify Html* enabled (production mode), Magento's template minifier
+  joined `status_panel.phtml` into one line. It only keeps heredocs of the
+  form `<<<NAME … NAME;`, and this one was a nowdoc (`<<<'JS'`) followed by
+  `JS . "…"`, so it was not kept. The result was a PHP parse error.
+- The admin scripts are now RequireJS files, started with `data-mage-init`:
+  `view/adminhtml/web/js/status-panel.js` and
+  `view/adminhtml/web/js/post-buttons.js` (*Generate Now* /
+  *Schedule (Async)*). No inline scripts are left in the admin templates, so
+  there is nothing for the minifier to break and no CSP nonce is needed.
+  `generate_button.phtml` worked before, but used the same heredoc pattern.
+
 ## [5.2.0] — 2026-11-23
 
 Fixes for what isitagentready.com and AEO Audit reported on demo.angeo.dev.
